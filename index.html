@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARC CASINO — Kripto Casino & Spor Bahisleri</title>
+    <meta name="description"
+        content="Arc Raiders themed virtual casino. Play slots, blackjack, roulette and more with virtual coins.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style-games.css">
+    <link rel="stylesheet" href="style-components.css">
+</head>
+
+<body>
+    <!-- Particle Background -->
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- Modal Overlay -->
+    <div class="modal-overlay hidden" id="modalOverlay" onclick="closeAllModals()"></div>
+
+    <!-- Wallet Modal -->
+    <div class="modal hidden" id="walletModal">
+        <div class="modal-header">
+            <h3>💰 <span data-i18n="Cüzdan & Finans">Cüzdan & Finans</span></h3>
+            <button class="btn-close" onclick="closeAllModals()">✕</button>
+        </div>
+        <div class="modal-tabs">
+            <button class="modal-tab active" onclick="switchWalletTab('deposit')" data-i18n="Para Yatır">Para
+                Yatır</button>
+            <button class="modal-tab" onclick="switchWalletTab('withdraw')" data-i18n="Çekim Yap">Çekim Yap</button>
+            <button class="modal-tab" onclick="switchWalletTab('history')" data-i18n="İşlem Geçmişi">İşlem
+                Geçmişi</button>
+        </div>
+        <div class="modal-body" id="walletBody">
+            <!-- Rendered via JS -->
+        </div>
+    </div>
+
+    <!-- Provably Fair Modal -->
+    <div class="modal hidden" id="fairModal">
+        <div class="modal-header">
+            <h3>⚖️ Açık İspat (Provably Fair)</h3>
+            <button class="btn-close" onclick="closeAllModals()">✕</button>
+        </div>
+        <div class="modal-body" id="fairBody">
+            <p>Casino sonuçları oyun öncesi SHA-256 ile kriptolanır ve asla değiştirilemez.
+                Kendi tohumunuzu (client seed) ayarlayarak tam kontrol sağlayabilirsiniz.</p>
+            <div class="form-group mt-16">
+                <label class="form-label">Client Seed (Senin Tohumun)</label>
+                <div style="display:flex;gap:8px">
+                    <input type="text" class="form-input" id="clientSeedInput" value="kullanici_tohumu_123">
+                    <button class="btn btn-secondary" onclick="updateClientSeed()">Kaydet</button>
+                </div>
+            </div>
+            <div class="form-group mt-16">
+                <label class="form-label">Server Seed Hash (Şifrelenmiş Sunucu Tohumu)</label>
+                <input type="text" class="form-input" id="serverSeedHash" readonly
+                    value="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855">
+            </div>
+            <button class="btn btn-primary btn-full mt-24" onclick="verifyFair()">Hash Doğrula (Verify)</button>
+        </div>
+    </div>
+
+    <!-- Layout Container -->
+    <div class="casino-layout" id="casinoLayout">
+
+        <!-- Left Sidebar -->
+        <aside class="sidebar-left" id="sidebarLeft">
+            <div class="sidebar-header">
+                <div class="logo" onclick="navigateTo('lobby')">
+                    <span class="logo-icon">⚡</span>
+                    <span class="logo-text">ARC<span class="logo-accent">CASINO</span></span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-group">
+                    <span class="nav-group-title" data-i18n="Casino Games">Casino Games</span>
+                    <a href="#lobby" class="nav-link active" data-page="lobby">🏠 <span data-i18n="Özel Lobi">Özel
+                            Lobi</span></a>
+                    <a href="#slots" class="nav-link" data-page="slots">🎰 <span data-i18n="Slotlar">Slotlar</span></a>
+                    <a href="#table" class="nav-link" data-page="table">🃏 <span data-i18n="Canlı Casino">Canlı
+                            Casino</span></a>
+                    <a href="#other" class="nav-link" data-page="other">🎯 <span data-i18n="ARC Originals">ARC
+                            Originals</span></a>
+                </div>
+                <div class="sidebar-divider"></div>
+                <div class="nav-group">
+                    <span class="nav-group-title" data-i18n="Market & Profil">Market & Profil</span>
+                    <a href="#inventory" class="nav-link" data-page="inventory">🎒 <span
+                            data-i18n="Silah Envanteri">Silah Envanteri</span></a>
+                    <a class="nav-link" onclick="navigateTo('profile')">👤 <span
+                            data-i18n="Profilim">Profilim</span></a>
+                </div>
+                <div class="sidebar-divider"></div>
+                <div class="nav-group">
+                    <span class="nav-group-title" data-i18n="Promosyonlar">Promosyonlar</span>
+                    <a class="nav-link promo" onclick="showPromoModal()">🎁 <span data-i18n="Bonus & Kampanyalar">Bonus
+                            & Kampanyalar</span></a>
+                    <a class="nav-link vip" onclick="showVipModal()">👑 <span data-i18n="VIP & Cashback">VIP &
+                            Cashback</span></a>
+                    <a class="nav-link affiliate" onclick="showAffiliateModal()">🤝 <span
+                            data-i18n="Ortaklık (Affiliate)">Ortaklık (Affiliate)</span></a>
+                </div>
+                <div class="sidebar-divider"></div>
+                <div class="nav-group">
+                    <span class="nav-group-title" data-i18n="Güven & Altyapı">Güven & Altyapı</span>
+                    <a class="nav-link fair" onclick="openModal('fairModal')">⚖️ <span
+                            data-i18n="Açık İspat (Provably Fair)">Açık İspat (Provably Fair)</span></a>
+                    <a class="nav-link support"
+                        onclick="alert('Canlı Destek: Müşteri temsilcileri 7/24 hizmetinizde.')">🎧 <span
+                            data-i18n="Canlı Destek">Canlı Destek</span></a>
+                </div>
+            </nav>
+            <div class="sidebar-footer">
+                <div style="text-align:center;color:var(--text-secondary);font-size:12px;">© 2026 ARC CASINO</div>
+            </div>
+        </aside>
+
+        <!-- Main Wrapper -->
+        <div class="main-wrapper">
+            <!-- Header -->
+            <header id="mainHeader" class="header hidden">
+                <div class="header-left">
+                    <button class="btn-icon mobile-only" onclick="toggleSidebarLeft()">☰</button>
+                    <div class="search-bar desktop-only">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" placeholder="Oyun veya Kategori Ara...">
+                    </div>
+                </div>
+
+                <div class="header-right">
+                    <!-- Language & Theme Toggles -->
+                    <div style="display:flex; align-items:center; gap:8px; margin-right: 15px;">
+                        <button class="btn-icon" onclick="AppLang.toggleLang()" id="langToggleBtn"
+                            style="font-size:18px; width:40px; height:40px; border-radius:50%; background:var(--bg-tertiary);"
+                            title="Switch Language">🇹🇷 TR</button>
+                        <button class="btn-icon" onclick="AppTheme.toggleTheme()" id="themeToggleBtn"
+                            style="font-size:18px; width:40px; height:40px; border-radius:50%; background:var(--bg-tertiary);"
+                            title="Toggle Dark/Light Mode">🌙</button>
+                    </div>
+
+                    <!-- Dynamic Balance Area (Filled by JS if logged in) -->
+                    <div id="headerAuthArea">
+                        <button class="btn btn-secondary" onclick="navigateTo('login')" data-i18n="GİRİŞ YAP">GİRİŞ
+                            YAP</button>
+                        <button class="btn btn-primary" onclick="navigateTo('register')" data-i18n="KAYIT OL">KAYIT
+                            OL</button>
+                    </div>
+
+                    <!-- User Menu (Hidden by default, shown if logged in) -->
+                    <div class="user-menu hidden" id="userMenu">
+                        <div class="balance-pill" onclick="openModal('walletModal')">
+                            <div class="balance-info">
+                                <span class="balance-amount" id="balanceAmount">0.00</span>
+                                <span class="balance-currency">ARC</span>
+                            </div>
+                            <button class="btn-deposit">CÜZDAN</button>
+                        </div>
+                        <div class="user-avatar" id="userAvatar" onclick="toggleUserDropdown()">
+                            <span id="avatarLetter">?</span>
+                        </div>
+                        <div class="user-dropdown hidden" id="userDropdown">
+                            <div class="dropdown-header">
+                                <span id="dropdownUsername">Kullanıcı</span>
+                                <span class="dropdown-role" id="dropdownRole"></span>
+                            </div>
+                            <div class="vip-progress-mini">
+                                <div class="vip-label">
+                                    <span>Gümüş VIP</span>
+                                    <span>%45</span>
+                                </div>
+                                <div class="vip-bar">
+                                    <div class="vip-fill" style="width: 45%;"></div>
+                                </div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item" onclick="navigateTo('profile')">👤 <span
+                                    data-i18n="Profilim">Profilim & 2FA Güvenliği</span></a>
+                            <a class="dropdown-item"
+                                onclick="openModal('walletModal'); setTimeout(() => switchWalletTab('inventory'), 50);">🎒
+                                <span data-i18n="Silah Envanteri">Silah Envanteri</span></a>
+                            <a class="dropdown-item" onclick="openModal('walletModal')">💵 <span
+                                    data-i18n="Cüzdan & Finans">Para İşlemleri & Bonus</span></a>
+                            <a class="dropdown-item" id="adminLink" onclick="navigateTo('admin')"
+                                style="display:none">🔧 Site Yönetim Paneli</a>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item danger" onclick="logout()">🚪 <span data-i18n="Çıkış Yap">Çıkış
+                                    Yap</span></a>
+                        </div>
+                    </div>
+
+                    <!-- Chat Toggle -->
+                    <button class="btn-icon" onclick="toggleSidebarRight()" id="chatToggleBtn">💬</button>
+                </div>
+            </header>
+
+            <!-- Main Router View -->
+            <main id="app">
+                <!-- Pages mapped here -->
+            </main>
+        </div>
+
+        <!-- Right Sidebar / Chat -->
+        <aside class="sidebar-right hidden" id="sidebarRight">
+            <div class="chat-header">
+                <h3>Global Chat</h3>
+                <button class="btn-close-raw" onclick="toggleSidebarRight()">✕</button>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+                <div class="chat-msg system">Global odaya hoş geldin! Kurallara uyun.</div>
+                <div class="chat-msg"><span class="chat-user vip-gold">KralBedirhan:</span> Olympus bugün tam 500x attı
+                    :D</div>
+                <div class="chat-msg"><span class="chat-user">Ahmet_TR:</span> Yatırım ne zaman geçer hesaba? USDT
+                    yatırdım.</div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" placeholder="Bir mesaj yaz..." id="chatInput">
+                <button class="btn-send" onclick="sendMockChat()">➤</button>
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="auth.js"></script>
+    <script src="lobby.js"></script>
+    <script src="admin.js"></script>
+    <script src="games/sweet-bonanza.js"></script>
+    <script src="games/olympus.js"></script>
+    <script src="games/blackjack.js"></script>
+    <script src="games/roulette.js"></script>
+    <script src="games/coinflip.js"></script>
+    <script src="games/case-opening.js"></script>
+    <script src="games/jackpot.js"></script>
+    <script src="games/mines.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
